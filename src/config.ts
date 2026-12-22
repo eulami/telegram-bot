@@ -891,7 +891,7 @@ function collector(profile: Record<string, string>) {
       return this.linkBaseUrl(name, value);
     },
 
-    int(name: string, fallback: number, min: number): number {
+    int(name: string, fallback: number, min: number, max?: number): number {
       const raw = read(name);
       if (raw === undefined) return fallback;
       if (!PLAIN_DECIMAL_INT_RE.test(raw)) {
