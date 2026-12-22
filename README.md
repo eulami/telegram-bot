@@ -785,14 +785,17 @@ endpoint, and `STELLAR_NETWORK_PASSPHRASE` controls network labeling for
 explorer links. The client sends no signing material and creates no wallet.
 Explorer path components are URL-encoded; custom `STELLAR_EXPLORER_BASE_URL`
 values are supported without changing cursor or decoder compatibility.
-Notifications only link `https:` URLs; any other explorer or app origin renders
-the `tx` label as inert text (see [docs/notification-links.md](docs/notification-links.md)).
+Notifications only link `https:` URLs, so `STELLAR_EXPLORER_BASE_URL` and
+`MIMIR_APP_URL` must be `https:` URLs the link policy can render; other values
+fail fast at startup. The `mock` profile also accepts loopback `http:` URLs.
+See [docs/notification-links.md](docs/notification-links.md).
 endpoint without embedded credentials (`user:pass@host` is rejected before
 startup, reporting only the affected configuration key), and
 `STELLAR_NETWORK_PASSPHRASE` controls network labeling for explorer links. The
 client sends no signing material and creates no wallet. Explorer path components
 are URL-encoded; custom `STELLAR_EXPLORER_BASE_URL` values are supported without
-changing cursor or decoder compatibility.
+changing cursor or decoder compatibility, but must be `https:` URLs the link
+policy can render (loopback `http:` only in the `mock` profile).
 
 ## Cursor persistence
 

@@ -57,6 +57,7 @@ import {
   parseNotificationFeatureFlags,
   type NotificationFeatureFlags,
 } from "./notifications/featureFlags.js";
+import { safeBaseUrl } from "./notifications/link-safety.js";
 import {
   DEFAULT_LOCALE,
   normalizeLocale,
@@ -496,8 +497,9 @@ export interface BotConfig extends StellarConfig {
   telegramApiRoot: string | null;
   /**
    * Optional Mimir web-app origin (MIMIR_APP_URL) behind the "Open in Mimir"
-   * notification button; null leaves the keyboard explorer-only. Validated as
-   * an https URL at load time.
+   * notification button; null leaves the keyboard explorer-only. Validated at
+   * load time against the notification link policy (https, or loopback http in
+   * the mock profile).
    */
   mimirAppUrl: string | null;
   /** Optional bearer token for health endpoint authentication. Null disables auth. The server rejects Authorization headers over 4096 UTF-8 bytes before comparison. */
@@ -852,6 +854,32 @@ function collector(profile: Record<string, string>) {
       return value;
     },
 
+    /**
+     * Validate an explorer or Mimir app base URL against the notification
+     * link policy. Rejects values the renderers would never turn into a link
+     * (non-https, userinfo, whitespace or control characters, oversized).
+     * The mock profile may use a loopback `http:` URL for local fixtures.
+     * The message names only the affected configuration key.
+     */
+    linkBaseUrl(name: string, value: string): string {
+      const allowLoopbackHttp = activeProfileName() === MOCK_PROFILE_NAME;
+      if (safeBaseUrl(value, { allowLoopbackHttp }) === null) {
+        problems.push(
+          allowLoopbackHttp
+            ? `${name} must be an https URL (or a loopback http URL in the mock profile)`
+            : `${name} must be an https URL`,
+        );
+      }
+      return value;
+    },
+
+    /** Optional base URL that the notification link policy can render. */
+    optionalLinkBaseUrl(name: string): string | null {
+      const value = read(name);
+      if (value === undefined) return null;
+      return this.linkBaseUrl(name, value);
+    },
+
     int(name: string, fallback: number, min: number): number {
       const raw = read(name);
       if (raw === undefined) return fallback;
@@ -1197,9 +1225,9 @@ function stellarFrom(c: ReturnType<typeof collector>): StellarConfig {
     ...(activeProfileName() === MOCK_PROFILE_NAME ? { allowLoopbackRpc: true } : {}),
     horizonUrl: c.url("STELLAR_HORIZON_URL", namedDefaults.horizonUrl),
     networkPassphrase: c.get("STELLAR_NETWORK_PASSPHRASE") ?? namedDefaults.passphrase,
-    explorerBaseUrl: c.url(
+    explorerBaseUrl: c.linkBaseUrl(
       "STELLAR_EXPLORER_BASE_URL",
-      "https://stellar.expert/explorer",
+      c.get("STELLAR_EXPLORER_BASE_URL") ?? "https://stellar.expert/explorer",
     ),
   };
 }
@@ -1374,7 +1402,7 @@ export function loadConfig(): BotConfig {
     logBufferLines: c.int("LOG_BUFFER_LINES", DEFAULTS.logBufferLines, 0),
     telegramWebhookUrl: c.optionalUrl("TELEGRAM_WEBHOOK_URL"),
     telegramApiRoot: c.loopbackApiRoot("TELEGRAM_API_ROOT"),
-    mimirAppUrl: c.optionalHttpsUrl("MIMIR_APP_URL"),
+    mimirAppUrl: c.optionalLinkBaseUrl("MIMIR_APP_URL"),
     healthAuthToken: c.optionalSecret("HEALTH_AUTH_TOKEN"),
     atomFeedEnabled: c.bool("ATOM_FEED_ENABLED", DEFAULTS.atomFeedEnabled),
     atomFeedMaxEntries: c.int("ATOM_FEED_MAX_ENTRIES", DEFAULTS.atomFeedMaxEntries, 1),

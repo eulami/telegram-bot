@@ -30,7 +30,8 @@ The `.env.example` file contains the base configuration. The bot uses strict env
 - `STELLAR_RPC_URL`: The Soroban RPC endpoint used to poll for events. (e.g., `https://soroban-testnet.stellar.org`).
 - `STELLAR_RPC_EGRESS_ALLOWLIST`: Optional comma-separated list of allowed RPC egress hosts, wildcards, or origins (e.g., `soroban-testnet.stellar.org,*.stellar.org`). When set, both initial RPC URLs and HTTP redirect destinations are validated against the allowlist, while credential-free loopback URLs (`127.0.0.1`, `localhost`, `::1`) remain permitted in `MIMIR_PROFILE=mock`.
 - `STELLAR_HORIZON_URL`: Used for generating transaction links.
-- `STELLAR_EXPLORER_BASE_URL`: Explorer origin for transaction links (default `https://stellar.expert/explorer`). Only `https:` origins become clickable links in notifications; see [notification-links.md](notification-links.md).
+- `STELLAR_EXPLORER_BASE_URL`: Explorer origin for transaction links (default `https://stellar.expert/explorer`). Must be an `https:` URL the notification link policy can render (no userinfo, control characters, or oversized values); a non-loopback `http:` URL fails fast at startup. The `mock` profile also accepts loopback `http:` URLs. See [notification-links.md](notification-links.md).
+- `MIMIR_APP_URL`: Optional Mimir web-app origin for the "Open in Mimir" notification button. Validated with the same rules as `STELLAR_EXPLORER_BASE_URL`; unset disables the button.
 - `STELLAR_RPC_URL`: The Soroban RPC endpoint used to poll for events. (e.g., `https://soroban-testnet.stellar.org`). Must be a valid `http(s)` URL without embedded credentials (`user:pass@host`); invalid URLs fail fast before startup and report only the affected configuration key.
 - `STELLAR_HORIZON_URL`: Used for generating transaction links. Must be a valid `http(s)` URL without embedded credentials.
 - `STELLAR_NETWORK_PASSPHRASE`: Must match the RPC network's passphrase.
